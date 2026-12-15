@@ -1,6 +1,10 @@
-/data/
+/data/*
+!/data/threat_evaluation_template.csv
 /.venv/
 /.venv-wavlm/
 __pycache__/
 *.py[cod]
 .DS_Store
+.pytest_cache/
+.coverage
+coverage.xml

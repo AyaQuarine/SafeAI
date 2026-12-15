@@ -15,7 +15,23 @@ The project includes:
 
 ## Important limitation
 
-This is a research prototype. A prediction is a model output, not a psychological diagnosis or an emergency alert.
+This is a research prototype. A prediction is a model output, not a
+psychological diagnosis, proof of intent, or emergency alert.
+
+## Integration status
+
+The branch contains a complete research API and browser demo:
+
+- WavLM emotion inference
+- Stress approximation
+- Human-reviewed threat-risk indicator
+- Controlled evaluation tooling
+- Automated tests and CI
+- Model-card and privacy documentation
+
+It is **not approved for operational safety, emergency, employment,
+enforcement, or clinical decisions**. The threat-risk result must remain under
+human review.
 
 ## Project structure
 
@@ -24,6 +40,7 @@ safe-ai-voice/
 ├── data/
 │   ├── metadata.csv
 │   ├── wavlm_embeddings.npz
+│   ├── threat_evaluation_template.csv
 │   └── ravdess/Audio_Speech_Actors_01-24_16k/
 ├── frontend/index.html
 ├── models/
@@ -38,13 +55,35 @@ safe-ai-voice/
 │   ├── train.py
 │   ├── train_wavlm.py
 │   ├── optimize_wavlm.py
-│   └── predict.py
+│   ├── predict.py
+│   ├── stress.py
+│   ├── threat.py
+│   ├── calibrate_stress.py
+│   └── evaluate_threat.py
+├── tests/
+├── .github/workflows/ci.yml
+├── MODEL_CARD.md
+├── PRIVACY.md
+├── justifications.md
 └── requirements.txt
 ```
 
+## Quick start
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+uvicorn src.api:app --host 127.0.0.1 --port 8000
+```
+
+The API loads the checked-in classifier and WavLM model at startup. The first
+run may download `microsoft/wavlm-base`.
+
 ## Requirements
 
-- Python 3.10 or newer
+- Python 3.12
 - macOS, Linux, or Windows
 - A microphone for the browser interface
 - Internet access on the first WavLM API or training run to download `microsoft/wavlm-base`
@@ -60,12 +99,12 @@ python3 -m venv .venv
 source .venv/bin/activate
 
 python -m pip install --upgrade pip
-python -m pip install fastapi uvicorn[standard] python-multipart \
-  joblib librosa numpy pandas torch transformers \
-  scikit-learn matplotlib
+python -m pip install -r requirements.txt
 ```
 
-The repository's `requirements.txt` is currently empty. Install the packages above before running the project.
+The pinned direct dependencies in `requirements.txt` reproduce the documented
+Python 3.12 environment. The first API or training run may download
+`microsoft/wavlm-base`.
 
 To deactivate the virtual environment later:
 
@@ -89,6 +128,127 @@ Open the API documentation at:
 - http://127.0.0.1:8000/health
 
 The API accepts a WAV file at `POST /predict` and limits uploads to 20 MB and 15 seconds.
+
+The response includes a `stress` object with a score from 0 to 100 and a
+`low`, `moderate`, `elevated`, or `high` level. The score is a
+probability-weighted approximation derived from the eight emotion
+probabilities. It is not a clinical stress assessment or diagnosis.
+
+It also includes a `threat` object for human-reviewed threat-risk screening.
+The score is not proof of danger or intent. Its action tiers are:
+
+- `no_action`: score below 25
+- `log_and_review`: score from 25 to 49.9
+- `notify_operator`: score from 50 to 74.9
+- `human_escalation_review`: score from 75 to 100
+
+No automatic emergency, exclusion, or enforcement action is performed by the
+application. A designated human must review any elevated result.
+
+## API integration contract
+
+### `POST /predict`
+
+Send a WAV file as multipart form data:
+
+```bash
+curl -X POST "http://127.0.0.1:8000/predict" \
+  -F "file=@recording.wav"
+```
+
+Successful response:
+
+```json
+{
+  "modality": "audio",
+  "model": "wavlm-base",
+  "predicted_emotion": "angry",
+  "confidence": 0.82,
+  "duration_seconds": 3.5,
+  "probabilities": {
+    "neutral": 0.02,
+    "calm": 0.01,
+    "happy": 0.01,
+    "sad": 0.03,
+    "angry": 0.82,
+    "fearful": 0.07,
+    "disgust": 0.02,
+    "surprised": 0.02
+  },
+  "stress": {
+    "score": 89.2,
+    "level": "high",
+    "method": "probability-weighted emotion estimate"
+  },
+  "threat": {
+    "score": 88.6,
+    "level": "human_escalation_review",
+    "confidence": 0.82,
+    "uncertainty": 0.3755,
+    "action_tier": "human_escalation_review",
+    "method": "probability-weighted threat-risk heuristic",
+    "disclaimer": "This is not proof of danger or intent."
+  },
+  "stress_disclaimer": "This is a non-diagnostic approximation..."
+}
+```
+
+`confidence` is the highest emotion probability, not a calibrated probability
+of stress or danger. `uncertainty` is normalized entropy from 0 (certain) to 1
+(maximum uncertainty).
+
+### Error responses
+
+| Status | Meaning |
+|---|---|
+| 400 | Not a WAV file, empty file, invalid audio, or longer than 15 seconds |
+| 413 | Upload exceeds 20 MB |
+| 500 | Model or inference failure |
+
+Integrators should fail closed: do not convert an error or low-confidence
+result into an alert.
+
+### `GET /health`
+
+Returns model-loading state:
+
+```json
+{
+  "status": "ready",
+  "wavlm_loaded": true,
+  "classifier_loaded": true
+}
+```
+
+An integration should wait for `status == "ready"` before sending prediction
+requests.
+
+## Handling threat-risk results
+
+| Tier | Integration behavior |
+|---|---|
+| `no_action` | Do not alert |
+| `log_and_review` | Store the result for human review if authorized |
+| `notify_operator` | Notify a designated operator; require human confirmation |
+| `human_escalation_review` | Route to a predefined review workflow; never act automatically |
+
+The integration must preserve:
+
+- recording identifier and timestamp;
+- model and artifact versions;
+- emotion probabilities;
+- score, confidence, and uncertainty;
+- the human review decision;
+- the reason for any escalation.
+
+Do not use the output for accusations, exclusion, enforcement, emergency
+dispatch, employment decisions, or clinical decisions.
+
+See [Stress approximation justification](justifications.md) for the emotion
+weights, evidence, limitations, and graphical explanations.
+
+For model risks and intended use, see [MODEL_CARD.md](MODEL_CARD.md). For
+recording and deployment privacy requirements, see [PRIVACY.md](PRIVACY.md).
 
 ### 2. Start the frontend
 
@@ -125,7 +285,8 @@ Make a prediction with the existing baseline model:
 python src/predict.py data/ravdess/Audio_Speech_Actors_01-24_16k/Actor_01/03-01-03-01-01-01-01.wav
 ```
 
-The script prints the predicted emotion, confidence, and probability for every emotion.
+The script prints the predicted emotion, confidence, stress approximation,
+and probability for every emotion.
 
 To retrain the baseline:
 
@@ -175,6 +336,60 @@ The checked-in reports show the following speaker-independent test performance:
 
 These values are dataset splits and do not guarantee similar performance on live microphone recordings.
 
+## Validate the stress approximation
+
+The stress weights are intentionally heuristic. A labeled dataset can be used
+to produce candidate weights without changing the application defaults:
+
+```csv
+participant,stress_score,neutral,calm,happy,sad,angry,fearful,disgust,surprised
+participant-1,42,0.10,0.10,0.10,0.10,0.10,0.10,0.10,0.30
+```
+
+Run:
+
+```bash
+python src/calibrate_stress.py data/stress_calibration.csv \
+  --output results/stress_calibration.json
+```
+
+The input must contain one row per recording, one participant identifier per
+person, emotion probabilities that sum to 1, and a stress score from 0 to 100.
+The script uses a participant-independent holdout and reports MAE and R².
+Candidate weights are not automatically applied to the API.
+
+## Run tests
+
+```bash
+python -m pytest -q
+python -m compileall -q src tests
+```
+
+## Evaluate the threat-risk indicator on controlled recordings
+
+Create a CSV with one row per recording and the columns shown in
+`data/threat_evaluation_template.csv`:
+
+- `recording_id`: unique recording identifier.
+- `group_id`: session, actor, or source that must not appear in both splits.
+- `observed_label`: `benign`, `confrontational`, `disruptive`, or
+  `threatening`.
+- `annotator_1` and `annotator_2`: independent labels. They must agree.
+- One probability column for each of the eight emotions.
+
+Run:
+
+```bash
+python src/evaluate_threat.py data/threat_evaluation_template.csv \
+  --threshold 50 \
+  --output results/threat_evaluation.json
+```
+
+The evaluation uses a group-independent holdout and reports accuracy,
+balanced accuracy, precision, recall, false-alarm rate, missed-event rate,
+ROC-AUC, and a confusion matrix. It is a research tool, not an operational
+approval test.
+
 ## Troubleshooting
 
 **`Classifier not found: models/wavlm_optimized.joblib`**  
@@ -194,3 +409,19 @@ The file must be WAV format, non-empty, and no longer than 15 seconds.
 
 **Audio prediction returns HTTP 413**  
 The uploaded file exceeds 20 MB.
+
+## Production integration checklist
+
+Before integrating with another system:
+
+1. Obtain legal and privacy approval for recording, storage, and processing.
+2. Define an explicit human-review owner and escalation workflow.
+3. Add authentication, authorization, TLS, rate limiting, and audit logging.
+4. Pin and version model artifacts and application releases.
+5. Validate with controlled, independently annotated recordings.
+6. Measure false alarms and missed events across languages, accents, noise,
+   microphones, and contexts.
+7. Add monitoring for model failures, latency, and unexpected output ranges.
+8. Define retention, deletion, access, appeal, and incident-response policies.
+9. Require a documented sign-off before enabling any notification workflow.
+10. Keep the system disabled by default until the above controls are complete.

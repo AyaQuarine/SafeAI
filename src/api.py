@@ -12,6 +12,9 @@ import torch
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from transformers import WavLMModel
 
+from src.stress import approximate_stress
+from src.threat import assess_threat
+
 
 MODEL_NAME = "microsoft/wavlm-base"
 CLASSIFIER_PATH = Path("models/wavlm_optimized.joblib")
@@ -50,8 +53,11 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Safe-AI Voice API",
-    description="Speech emotion recognition using WavLM",
-    version="1.0.0",
+    description=(
+        "Speech emotion recognition and human-reviewed risk indicators "
+        "using WavLM"
+    ),
+    version="1.1.0",
     lifespan=lifespan
 )
 
@@ -163,6 +169,8 @@ async def predict(file: UploadFile = File(...)):
                 probabilities
             )
         }
+        stress = approximate_stress(emotion_probabilities)
+        threat = assess_threat(emotion_probabilities)
 
         return {
             "modality": "audio",
@@ -172,7 +180,13 @@ async def predict(file: UploadFile = File(...)):
                 float(probabilities[index]), 4
             ),
             "duration_seconds": round(duration, 2),
-            "probabilities": emotion_probabilities
+            "probabilities": emotion_probabilities,
+            "stress": stress,
+            "threat": threat,
+            "stress_disclaimer": (
+                "This is a non-diagnostic approximation based on "
+                "speech emotions, not a clinical stress assessment."
+            )
         }
 
     except (ValueError, librosa.util.exceptions.ParameterError) as error:

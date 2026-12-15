@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="620" viewBox="0 0 920 620" role="img" aria-labelledby="title description">
+  <title id="title">Conceptual valence and arousal map</title>
+  <desc id="description">Conceptual placement of emotions by positive or negative valence and low or high arousal. Positions are illustrative, not measured coordinates.</desc>
+  <rect width="920" height="620" fill="#0f172a"/>
+  <text x="40" y="42" fill="#f8fafc" font-family="Arial, sans-serif" font-size="24" font-weight="700">Conceptual valence–arousal map</text>
+  <text x="40" y="70" fill="#94a3b8" font-family="Arial, sans-serif" font-size="14">Illustrative placement based on the circumplex model; coordinates are not empirically measured</text>
+
+  <g stroke="#475569" stroke-width="2">
+    <line x1="145" y1="530" x2="835" y2="530"/>
+    <line x1="490" y1="105" x2="490" y2="530"/>
+  </g>
+  <g fill="#94a3b8" font-family="Arial, sans-serif" font-size="14">
+    <text x="145" y="557">Negative valence</text>
+    <text x="725" y="557">Positive valence</text>
+    <text x="458" y="579">Neutral</text>
+    <text x="55" y="125">High arousal</text>
+    <text x="55" y="515">Low arousal</text>
+  </g>
+
+  <g font-family="Arial, sans-serif" font-size="15" font-weight="700">
+    <g transform="translate(250 170)">
+      <circle r="43" fill="#ef4444"/>
+      <text text-anchor="middle" y="5" fill="#fff">Angry</text>
+    </g>
+    <g transform="translate(335 220)">
+      <circle r="43" fill="#f97316"/>
+      <text text-anchor="middle" y="5" fill="#fff">Fearful</text>
+    </g>
+    <g transform="translate(290 315)">
+      <circle r="43" fill="#eab308"/>
+      <text text-anchor="middle" y="5" fill="#0f172a">Disgust</text>
+    </g>
+    <g transform="translate(350 400)">
+      <circle r="43" fill="#facc15"/>
+      <text text-anchor="middle" y="5" fill="#0f172a">Sad</text>
+    </g>
+    <g transform="translate(490 195)">
+      <circle r="48" fill="#38bdf8"/>
+      <text text-anchor="middle" y="5" fill="#0f172a">Surprised</text>
+    </g>
+    <g transform="translate(490 455)">
+      <circle r="43" fill="#94a3b8"/>
+      <text text-anchor="middle" y="5" fill="#0f172a">Neutral</text>
+    </g>
+    <g transform="translate(645 425)">
+      <circle r="43" fill="#22c55e"/>
+      <text text-anchor="middle" y="5" fill="#0f172a">Calm</text>
+    </g>
+    <g transform="translate(700 270)">
+      <circle r="43" fill="#16a34a"/>
+      <text text-anchor="middle" y="5" fill="#fff">Happy</text>
+    </g>
+  </g>
+
+  <g fill="#94a3b8" font-family="Arial, sans-serif" font-size="13">
+    <text x="650" y="110">Higher stress proxy</text>
+    <line x1="745" y1="116" x2="795" y2="116" stroke="#ef4444" stroke-width="6"/>
+    <text x="650" y="135">Lower stress proxy</text>
+    <line x1="745" y1="141" x2="795" y2="141" stroke="#22c55e" stroke-width="6"/>
+  </g>
+
+  <text x="40" y="605" fill="#94a3b8" font-family="Arial, sans-serif" font-size="13">Evidence: Russell's circumplex model and Watson/Tellegen's positive-negative affect structure. Surprise remains ambiguous.</text>
+</svg>

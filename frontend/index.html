@@ -72,6 +72,23 @@
       color: #38bdf8;
     }
 
+    .stress-score {
+      font-size: 24px;
+      font-weight: bold;
+      color: #fbbf24;
+    }
+
+    .threat-score {
+      font-size: 24px;
+      font-weight: bold;
+      color: #fb7185;
+    }
+
+    .disclaimer {
+      color: #94a3b8;
+      font-size: 12px;
+    }
+
     #status {
       color: #cbd5e1;
     }
@@ -107,8 +124,20 @@
       <p id="confidence"></p>
       <p id="duration"></p>
 
+      <h3>Stress approximation</h3>
+      <div class="stress-score" id="stress-score"></div>
+      <p id="stress-method"></p>
+
+      <h3>Threat-risk indicator</h3>
+      <div class="threat-score" id="threat-score"></div>
+      <p id="threat-action"></p>
+      <p id="threat-confidence"></p>
+
       <h3>Emotion probabilities</h3>
       <div id="probabilities"></div>
+
+      <p class="disclaimer" id="stress-disclaimer"></p>
+      <p class="disclaimer" id="threat-disclaimer"></p>
     </div>
 
     <p style="color:#94a3b8;font-size:12px">
@@ -327,6 +356,33 @@
 
       document.getElementById("duration").textContent =
         "Duration: " + data.duration_seconds + " seconds";
+
+      document.getElementById("stress-score").textContent =
+        data.stress.score.toFixed(1) + "/100 (" +
+        data.stress.level.toUpperCase() + ")";
+
+      document.getElementById("stress-method").textContent =
+        data.stress.method;
+
+      document.getElementById("threat-score").textContent =
+        data.threat.score.toFixed(1) + "/100 (" +
+        data.threat.level.replaceAll("_", " ").toUpperCase() + ")";
+
+      document.getElementById("threat-action").textContent =
+        "Recommended handling: " +
+        data.threat.action_tier.replaceAll("_", " ");
+
+      document.getElementById("threat-confidence").textContent =
+        "Model confidence: " +
+        (data.threat.confidence * 100).toFixed(1) +
+        "%; normalized uncertainty: " +
+        (data.threat.uncertainty * 100).toFixed(1) + "%";
+
+      document.getElementById("stress-disclaimer").textContent =
+        data.stress_disclaimer;
+
+      document.getElementById("threat-disclaimer").textContent =
+        data.threat.disclaimer;
 
       const container =
         document.getElementById("probabilities");

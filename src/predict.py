@@ -6,6 +6,7 @@ import joblib
 import numpy as np
 
 from features import extract_features
+from stress import approximate_stress
 
 MODEL_PATH = Path("models/random_forest.joblib")
 
@@ -37,10 +38,13 @@ def predict_emotion(audio_path):
         np.argmax(probabilities)
     ]
 
+    stress = approximate_stress(results)
+
     return {
         "predicted_emotion": predicted_emotion,
         "confidence": round(float(np.max(probabilities)), 4),
-        "probabilities": results
+        "probabilities": results,
+        "stress": stress,
     }
 
 
@@ -59,6 +63,11 @@ if __name__ == "__main__":
     print("------------------------")
     print("Emotion:", result["predicted_emotion"])
     print("Confidence:", result["confidence"])
+    print(
+        "Stress approximation:",
+        f"{result['stress']['score']:.1f}/100 "
+        f"({result['stress']['level']})",
+    )
 
     print("\nEmotion probabilities:")
 
@@ -68,3 +77,8 @@ if __name__ == "__main__":
         reverse=True
     ):
         print(f"{emotion:12s}: {probability:.2%}")
+
+    print(
+        "\nNote: This is a non-diagnostic approximation based on "
+        "speech emotions."
+    )

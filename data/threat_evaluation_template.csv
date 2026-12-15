@@ -1,0 +1,3 @@
+recording_id,group_id,observed_label,annotator_1,annotator_2,neutral,calm,happy,sad,angry,fearful,disgust,surprised
+example-001,example-session-1,benign,benign,benign,0.10,0.60,0.10,0.05,0.02,0.03,0.05,0.05
+example-002,example-session-2,threatening,threatening,threatening,0.02,0.02,0.02,0.08,0.70,0.10,0.04,0.02
